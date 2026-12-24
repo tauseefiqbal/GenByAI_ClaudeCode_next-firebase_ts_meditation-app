@@ -1,0 +1,10 @@
+node_modules
+.next
+.next-e2e
+functions/lib
+.emulator-data
+.emulator-cache
+.seed-cache
+playwright-report
+test-results
+package-lock.json
