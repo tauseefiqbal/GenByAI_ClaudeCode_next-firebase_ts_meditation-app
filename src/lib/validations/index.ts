@@ -20,6 +20,7 @@ const email = z.email("Enter a valid email address.").max(254);
 const difficulty = z.enum(["beginner", "intermediate", "advanced"]);
 const mediaURL = z.union([
   z.literal(""),
+  z.string().regex(/^\/(?!\/)[^\s]+$/, "Enter a valid URL."),
   z.url({ protocol: /^https?$/, message: "Enter a valid URL." }),
 ]);
 

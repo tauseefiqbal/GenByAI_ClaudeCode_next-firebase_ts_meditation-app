@@ -22,6 +22,7 @@ import { seeded } from "./lib/random";
 import { renderWav, type SoundscapeName } from "./lib/soundscapes";
 
 const { projectId, isDemo, mediaUrl } = initAdmin();
+const staticMedia = process.argv.includes("--static-media");
 if (!isDemo && !process.argv.includes("--confirm-live")) {
   console.error(
     `"${projectId}" is a real project. Run "npm run seed -- --confirm-live" to add content to it.`,
@@ -29,13 +30,13 @@ if (!isDemo && !process.argv.includes("--confirm-live")) {
   process.exit(1);
 }
 const db = getFirestore();
-const bucket = getStorage().bucket();
 const idOf = (title: string) => slugify(title.replace(/'/g, ""));
 
 /**
  * Media is rendered to .seed-cache first (rendering is CPU-bound and would stall
  * open connections), then uploaded a few files at a time.
  * `--media` renders and uploads everything again.
+ * `--static-media` writes files into public/library instead of Firebase Storage (works on Spark plan).
  */
 const CACHE = ".seed-cache";
 const refresh = process.argv.includes("--media");
@@ -48,7 +49,7 @@ const media = new Map<string, Media>();
 
 function addMedia(item: Media) {
   media.set(item.path, item);
-  return mediaUrl(item.path);
+  return staticMedia ? `/${item.path}` : mediaUrl(item.path);
 }
 const audioUrl = (name: SoundscapeName) =>
   addMedia({
@@ -80,6 +81,19 @@ async function uploadMedia() {
     await mkdir(dirname(local(item)), { recursive: true });
     await writeFile(local(item), await item.render());
   });
+  if (staticMedia) {
+    let written = 0;
+    await eachLimit(items, 6, async (item) => {
+      const dest = join("public", item.path);
+      if (!refresh && existsSync(dest)) return;
+      await mkdir(dirname(dest), { recursive: true });
+      await writeFile(dest, await readFile(local(item)));
+      written++;
+    });
+    console.log(`Static media ready in public/: ${items.length} files (${written} written).`);
+    return;
+  }
+  const bucket = getStorage().bucket();
   const [existing] = await bucket.getFiles({ prefix: "library/" });
   const names = new Set(existing.map((f) => f.name));
   const pending = refresh ? items : items.filter((i) => !names.has(i.path));
