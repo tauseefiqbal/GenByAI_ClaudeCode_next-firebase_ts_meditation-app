@@ -45,18 +45,6 @@
   ],
   "fieldOverrides": [
     {
-      "collectionGroup": "rateLimits",
-      "fieldPath": "expiresAt",
-      "ttl": true,
-      "indexes": []
-    },
-    {
-      "collectionGroup": "processedEvents",
-      "fieldPath": "expiresAt",
-      "ttl": true,
-      "indexes": []
-    },
-    {
       "collectionGroup": "meditations",
       "fieldPath": "transcript",
       "indexes": []
