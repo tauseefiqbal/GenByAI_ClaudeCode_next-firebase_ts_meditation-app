@@ -1,6 +1,7 @@
 /**
  * Grants or removes administrator access with a custom claim.
  *   npm run admin:grant -- person@example.com
+ *   npm run admin:grant -- person@example.com --verify
  *   npm run admin:grant -- person@example.com --revoke
  */
 import { getAuth } from "firebase-admin/auth";
@@ -9,16 +10,21 @@ import { initAdmin } from "./lib/admin";
 
 const email = process.argv[2];
 const revoke = process.argv.includes("--revoke");
+const verify = process.argv.includes("--verify");
 if (!email?.includes("@")) {
-  console.error("Usage: npm run admin:grant -- person@example.com [--revoke]");
+  console.error("Usage: npm run admin:grant -- person@example.com [--verify] [--revoke]");
   process.exit(1);
 }
 const { projectId } = initAdmin();
 const auth = getAuth();
 const user = await auth.getUserByEmail(email);
 if (!revoke && !user.emailVerified) {
-  console.error("That person needs to verify their email address first.");
-  process.exit(1);
+  if (verify) {
+    await auth.updateUser(user.uid, { emailVerified: true });
+  } else {
+    console.error("That person needs to verify their email address first (or pass --verify).");
+    process.exit(1);
+  }
 }
 const claims = { ...user.customClaims };
 delete claims.admin;
